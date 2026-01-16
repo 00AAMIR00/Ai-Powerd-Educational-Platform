@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zoee AI Tutor (Google Gemini)</title>
+    <style>
+      :root {
+        --primary-color: #007bff;
+        --secondary-color: #6c757d;
+        --background-color: #f4f7f6;
+        --chat-bg: #ffffff;
+        --user-msg-bg: #007bff;
+        --tutor-msg-bg: #e9ecef;
+        --text-color: #333;
+        --border-color: #dee2e6;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: Arial, sans-serif;
+        background: var(--background-color);
+        height: 100vh;
+        margin: 0;
+      }
+      .container { display: flex; height: 100vh; overflow: hidden; }
+      .video-section {
+        flex: 1; padding: 20px; border-right: 1px solid var(--border-color);
+        background: #fff; display: flex; flex-direction: column;
+      }
+      .video-section h2 { margin-bottom: 20px; color: var(--primary-color); }
+      .video-wrapper { flex-grow: 1; display: flex; justify-content: center; align-items: center; background: #000; border-radius: 8px; overflow: hidden; }
+      video { width: 100%; height: auto; }
+      .tutor-section { flex: 1; display: flex; flex-direction: column; background: var(--chat-bg); }
+      .tutor-header { padding: 20px; background: var(--primary-color); color: white; text-align: center; font-weight: bold; }
+      .chat-history { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+      .message { max-width: 75%; padding: 12px 16px; border-radius: 18px; line-height: 1.5; }
+      .user-message { align-self: flex-end; background: var(--user-msg-bg); color: white; border-bottom-right-radius: 4px; }
+      .tutor-message { align-self: flex-start; background: var(--tutor-msg-bg); color: var(--text-color); border-bottom-left-radius: 4px; }
+      .typing-indicator { display: none; align-self: flex-start; background: var(--tutor-msg-bg); padding: 12px 16px; border-radius: 18px; }
+      .typing-indicator span { height: 8px; width: 8px; background: var(--secondary-color); border-radius: 50%; display: inline-block; animation: bounce 1.4s infinite ease-in-out both; margin-right:6px; }
+      .typing-indicator span:nth-of-type(1) { animation-delay: -0.32s; }
+      .typing-indicator span:nth-of-type(2) { animation-delay: -0.16s; }
+      @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+      .chat-input-area { display: flex; padding: 15px; border-top: 1px solid var(--border-color); background: #fff; }
+      #questionInput { flex-grow: 1; border: 1px solid var(--border-color); border-radius: 20px; padding: 10px 15px; font-size: 1em; outline: none; }
+      #questionInput:focus { border-color: var(--primary-color); }
+      #sendButton { margin-left: 10px; border: none; background: var(--primary-color); color: white; padding: 10px 20px; border-radius: 20px; cursor: pointer; }
+      #sendButton:hover { background: #0056b3; }
+      @media (max-width: 768px) {
+        .container { flex-direction: column; }
+        .video-section { border-right: none; border-bottom: 1px solid var(--border-color); height: 40vh; }
+        .tutor-section { height: 60vh; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <section class="video-section">
+        <h2>Learning Content</h2>
+        <div class="video-wrapper">
+          <video controls>
+            <source src="HTML in 9 Minutes (in Hindi) 🌐.mp4" type="video/mp4" />
+            Your browser does not support the video tag.
+          </video>
+        </div>
+      </section>
+
+      <section class="tutor-section">
+        <div class="tutor-header">Zoee AI Tutor (Powered by Google Gemini)</div>
+
+        <div class="chat-history" id="chatHistory">
+          <div class="message tutor-message">Hello! I'm Zoee, your AI tutor. What would you like to learn today?</div>
+          <div class="typing-indicator" id="typingIndicator"><span></span><span></span><span></span></div>
+        </div>
+
+        <div class="chat-input-area">
+          <input type="text" id="questionInput" placeholder="Ask your question here..." autocomplete="off" />
+          <button id="sendButton">Send</button>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      // Safe client-side chat handler. Configure apiUrl to point to your server-side proxy.
+      // IMPORTANT: Do NOT put API keys in client-side files. Use a server endpoint that holds secrets.
+      const apiUrl = 'http://localhost:5000/api/chat'; // e.g. '/api/ai-reply' - leave empty to use simulated responses for local testing
+
+      const chatHistoryEl = document.getElementById('chatHistory');
+      const questionInput = document.getElementById('questionInput');
+      const sendButton = document.getElementById('sendButton');
+      const typingIndicator = document.getElementById('typingIndicator');
+
+      // Guard: stop if required elements missing
+      if (!chatHistoryEl || !questionInput || !sendButton || !typingIndicator) {
+        console.error('Missing chat UI elements — check IDs in HTML.');
+      }
+      
+      const conversationHistory = [];
+
+      function addMessage(text, who = 'tutor') {
+        const el = document.createElement('div');
+        el.className = 'message ' + (who === 'user' ? 'user-message' : 'tutor-message');
+        el.textContent = text;
+        // insert before typing indicator so typing stays at bottom
+        chatHistoryEl.insertBefore(el, typingIndicator);
+        chatHistoryEl.scrollTop = chatHistoryEl.scrollHeight;
+      }
+
+      async function fetchAIReply(payload) {
+        if (!apiUrl) {
+          // simulated local response
+          await new Promise(res => setTimeout(res, 700));
+          return `Simulated reply: I received your question "${payload.question}". (Configure apiUrl to call a real AI.)`;
+        }
+
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const txt = await res.text();
+          throw new Error(`${res.status} ${res.statusText} - ${txt}`);
+        }
+        const data = await res.json();
+        // adapt to your backend's response shape
+        return data.reply || data.text || JSON.stringify(data);
+      }
+
+      async function handleSend() {
+        const userQuestion = questionInput.value.trim();
+        if (!userQuestion) return;
+        addMessage(userQuestion, 'user');
+        conversationHistory.push({ role: 'user', text: userQuestion });
+
+        questionInput.value = '';
+        sendButton.disabled = true;
+        typingIndicator.style.display = 'flex';
+
+        try {
+          const payload = {
+            question: userQuestion,
+            history: conversationHistory
+          };
+          const replyText = await fetchAIReply(payload);
+          addMessage(replyText, 'tutor');
+          conversationHistory.push({ role: 'assistant', text: replyText });
+        } catch (err) {
+          console.error('AI fetch error:', err);
+          addMessage('Oops! Something went wrong. Try again later.', 'tutor');
+        } finally {
+          typingIndicator.style.display = 'none';
+          sendButton.disabled = false;
+        }
+      }
+
+      // attach handlers only if elements exist
+      if (sendButton && questionInput) {
+        sendButton.addEventListener('click', handleSend);
+        questionInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSend(); });
+      }
+
+      // ensure initial scroll is at bottom
+      chatHistoryEl.scrollTop = chatHistoryEl.scrollHeight;
+    </script>
+  </body>
+</html>

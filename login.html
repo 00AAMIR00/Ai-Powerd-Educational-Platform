@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login Page</title>
+  <link href="img/favicon.ico" rel="icon">
+  <link href="img/apple-touch-icon.png" rel="apple-touch-icon">
+  <style>
+    :root {
+      --primary: #1dbf73;
+      --primary-dark: #15945a;
+      --bg: #f5f7fa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .container {
+      background: #fff;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+
+    h2 {
+      margin-bottom: 1rem;
+      font-size: clamp(1.4rem, 4vw, 1.8rem);
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+
+    button {
+      padding: 0.8rem;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background-color: var(--primary-dark);
+    }
+
+    .toggle {
+      margin-top: 1rem;
+      cursor: pointer;
+      color: #007bff;
+      font-size: 0.95rem;
+    }
+
+    .message {
+      margin-top: 0.8rem;
+      font-weight: bold;
+      font-size: 0.9rem;
+      color: red;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    /* Social login */
+    .social-login {
+      margin-top: 1.2rem;
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .social-btn {
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #ddd;
+      background: #fff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+    }
+
+    .social-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .social-btn img {
+      width: 24px;
+      height: 24px;
+    }
+
+    /* Prevent scroll issues */
+    html, body {
+      overflow-x: hidden;
+    }
+
+    @media (max-width: 360px) {
+      input, button {
+        font-size: 0.9rem;
+        padding: 0.65rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2 id="form-title">Login</h2>
+
+    <form id="authForm">
+      <input type="text" id="userId" placeholder="Enter ID" required />
+      <input type="text" id="username" placeholder="Enter Username" required />
+      <input type="tel" id="number" placeholder="Enter Mobile No." required />
+      <input type="email" id="email" placeholder="Enter Email" class="hidden" />
+      <input type="password" id="password" placeholder="Enter Password" required />
+      <input type="password" id="confirmPassword" placeholder="Confirm Password" class="hidden" />
+      <button type="submit" id="submitBtn">Login</button>
+    </form>
+
+    <div class="toggle" id="toggleForm">Don't have an account? Register</div>
+    <div class="message" id="message"></div>
+
+    <div class="social-login">
+      <a href="/auth/google" class="social-btn">
+        <img src="img/googlein.png" alt="Google">
+      </a>
+      <a href="/auth/github" class="social-btn">
+        <img src="img/github.png" alt="GitHub">
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const formTitle = document.getElementById("form-title");
+    const toggleForm = document.getElementById("toggleForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const message = document.getElementById("message");
+
+    const emailInput = document.getElementById("email");
+    const confirmPasswordInput = document.getElementById("confirmPassword");
+
+    let isLogin = true;
+
+    toggleForm.addEventListener("click", () => {
+      isLogin = !isLogin;
+      if (isLogin) {
+        formTitle.textContent = "Login";
+        submitBtn.textContent = "Login";
+        toggleForm.textContent = "Don't have an account? Register";
+        emailInput.classList.add("hidden");
+        confirmPasswordInput.classList.add("hidden");
+      } else {
+        formTitle.textContent = "Register";
+        submitBtn.textContent = "Register";
+        toggleForm.textContent = "Already have an account? Login";
+        emailInput.classList.remove("hidden");
+        confirmPasswordInput.classList.remove("hidden");
+      }
+      message.textContent = "";
+      document.getElementById("authForm").reset();
+    });
+
+    document.getElementById("authForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const userId = document.getElementById("userId").value.trim();
+      const username = document.getElementById("username").value.trim();
+      const number = document.getElementById("number").value.trim();
+      const email = emailInput.value.trim();
+      const password = document.getElementById("password").value.trim();
+      const confirmPassword = confirmPasswordInput.value.trim();
+
+      if (isLogin) {
+        if (!userId || !username || !password) {
+          message.textContent = " Please fill in all fields.";
+          return;
+        }
+        message.style.color = "green";
+        message.textContent = " Login successful! (demo only)";
+      } else {
+        if (!userId || !username || !number || !email || !password || !confirmPassword) {
+          message.textContent = " Please fill in all fields.";
+          return;
+        }
+        if (password !== confirmPassword) {
+          message.textContent = " Passwords do not match.";
+          return;
+        }
+        localStorage.setItem("user", JSON.stringify({ userId, username, email, number, password }));
+        message.style.color = "green";
+        message.textContent = " Registration successful! Please login.";
+        isLogin = true;
+        formTitle.textContent = "Login";
+        submitBtn.textContent = "Login";
+        toggleForm.textContent = "Don't have an account? Register";
+        emailInput.classList.add("hidden");
+        confirmPasswordInput.classList.add("hidden");
+      }
+    });
+  </script>
+</body>
+</html>

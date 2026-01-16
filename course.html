@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Player & Zoee AI Tutor</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --background-color: #f4f7f6;
+            --chat-bg: #ffffff;
+            --user-msg-bg: #007bff;
+            --tutor-msg-bg: #e9ecef;
+            --text-color: #333;
+            --border-color: #dee2e6;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--background-color);
+            height: 100vh; overflow: hidden;
+        }
+        .container { display: flex; height: 100vh; }
+        .video-section {
+            flex: 1; padding: 20px; background: #fff;
+            border-right: 1px solid var(--border-color);
+            display: flex; flex-direction: column;
+        }
+        .video-wrapper {
+            background: #000; border-radius: 8px;
+            flex-grow: 1; overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+        }
+        video { width: 100%; }
+        .tutor-section { flex: 1; display: flex; flex-direction: column; background: #fff; }
+        .tutor-header {
+            background: var(--primary-color); color: white;
+            padding: 20px; text-align: center; font-size: 1.2em;
+        }
+        .chat-history {
+            flex-grow: 1; padding: 20px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 15px;
+        }
+        .message {
+            max-width: 75%; padding: 12px 16px;
+            border-radius: 18px; line-height: 1.5; font-size: 15px;
+        }
+        .user-message {
+            align-self: flex-end; background: var(--user-msg-bg);
+            color: white; border-bottom-right-radius: 4px;
+        }
+        .tutor-message {
+            align-self: flex-start; background: var(--tutor-msg-bg);
+            color: var(--text-color); border-bottom-left-radius: 4px;
+        }
+        .chat-input-area {
+            display: flex; padding: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+        #questionInput {
+            flex-grow: 1; border: 1px solid var(--border-color);
+            border-radius: 20px; padding: 10px 15px; font-size: 1em;
+        }
+        #sendButton {
+            margin-left: 10px; background: var(--primary-color);
+            color: white; border: none; padding: 10px 20px;
+            border-radius: 20px; cursor: pointer;
+        }
+        p { margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <section class="video-section">
+        <h2>Learning Content</h2>
+        <div class="video-wrapper">
+            <video controls>
+                <source src="HTML in 9 Minutes (in Hindi) 🌐.mp4" type="video/mp4">
+            </video>
+        </div>
+    </section>
+
+    <section class="tutor-section">
+        <div class="tutor-header">Zoee AI Tutor</div>
+
+        <div class="chat-history" id="chatHistory">
+            <div class="message tutor-message">
+                Hello! I'm Zoee, your AI tutor. Feel free to ask anything from this video!
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <input type="text" id="questionInput" placeholder="Ask your question here...">
+            <button id="sendButton">Send</button>
+        </div>
+    </section>
+
+</div>
+
+<script>
+    const apiUrl = "http://localhost:5000/api/chat";
+
+    const chatHistory = document.getElementById("chatHistory");
+    const questionInput = document.getElementById("questionInput");
+    const sendButton = document.getElementById("sendButton");
+
+    // ⭐ ChatGPT-style formatted message renderer
+    function addMessage(text, sender) {
+        const msg = document.createElement("div");
+        msg.className = "message " + (sender === "user" ? "user-message" : "tutor-message");
+
+        msg.innerHTML = text
+            .split("\n\n")
+            .map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`)
+            .join("");
+
+        chatHistory.appendChild(msg);
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
+
+    async function handleSend() {
+        const question = questionInput.value.trim();
+        if (!question) return;
+
+        addMessage(question, "user");
+        questionInput.value = "";
+
+        try {
+            const res = await fetch(apiUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ question })
+            });
+
+            const data = await res.json();
+            addMessage(data.reply, "tutor");
+
+        } catch (e) {
+            addMessage("⚠️ Error: Cannot reach backend.", "tutor");
+        }
+    }
+
+    sendButton.onclick = handleSend;
+    questionInput.addEventListener("keydown", e => {
+        if (e.key === "Enter") handleSend();
+    });
+</script>
+
+</body>
+</html>
